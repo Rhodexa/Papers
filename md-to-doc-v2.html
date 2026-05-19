@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MD → Assignment Doc</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<style>
+/* ─────────────────────────────────────────────
+   SCREEN UI VARIABLES
+───────────────────────────────────────────── */
+:root {
+  --ui-bg: #1c1c1e;
+  --ui-panel: #2c2c2e;
+  --ui-border: #3a3a3c;
+  --ui-text: #f0f0ed;
+  --ui-soft: #8e8e93;
+  --ui-accent: #f0f0ed;
+  --paper-bg: #ffffff;
+  --paper-ink: #111111;
+  --paper-soft: #444444;
+  --paper-rule: #222222;
+  --paper-light-rule: #cccccc;
+  --font-doc: 'Georgia', 'Times New Roman', serif;
+  --font-ui: -apple-system, 'Helvetica Neue', sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-ui);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─────────────────────────────────────────────
+   TOP BAR
+───────────────────────────────────────────── */
+.topbar {
+  background: #000;
+  border-bottom: 1px solid var(--ui-border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  flex-shrink: 0;
+}
+
+.brand {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  color: #fff;
+  white-space: nowrap;
+}
+.brand em { color: var(--ui-soft); font-style: normal; }
+
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+button {
+  font-family: var(--font-ui);
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  padding: 7px 14px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+button:hover { filter: brightness(1.15); }
+
+.btn-primary {
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--ui-soft);
+  border: 1px solid var(--ui-border);
+}
+.btn-ghost:hover { color: #fff; border-color: #666; }
+
+/* ─────────────────────────────────────────────
+   META STRIP
+───────────────────────────────────────────── */
+.meta-strip {
+  background: var(--ui-panel);
+  border-bottom: 1px solid var(--ui-border);
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.meta-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.meta-field label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--ui-soft);
+}
+
+.meta-field input {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 5px;
+  padding: 5px 10px;
+  color: var(--ui-text);
+  min-width: 130px;
+}
+.meta-field input:focus {
+  outline: none;
+  border-color: #666;
+}
+
+/* ─────────────────────────────────────────────
+   MOBILE TABS
+───────────────────────────────────────────── */
+.tabs {
+  display: none;
+  background: var(--ui-panel);
+  border-bottom: 1px solid var(--ui-border);
+}
+.tabs button {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 10px 18px;
+  color: var(--ui-soft);
+  font-size: 0.85rem;
+}
+.tabs button.active { color: #fff; border-bottom-color: #fff; }
+@media (max-width: 680px) {
+  .tabs { display: flex; }
+  .workspace { grid-template-columns: 1fr; }
+  #previewPane { display: none; }
+  #previewPane.mobile-active { display: flex; }
+  #editorPane.mobile-hidden { display: none; }
+}
+
+/* ─────────────────────────────────────────────
+   WORKSPACE
+───────────────────────────────────────────── */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ─── EDITOR ─── */
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--ui-border);
+  min-height: 0;
+  min-width: 0;
+}
+
+.pane-header {
+  padding: 7px 14px;
+  background: var(--ui-panel);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--ui-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.syntax-help-btn {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  background: transparent;
+  border: 1px solid var(--ui-border);
+  color: var(--ui-soft);
+  border-radius: 4px;
+}
+.syntax-help-btn:hover { color: #fff; border-color: #777; filter: none; }
+
+textarea {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.75;
+  flex: 1;
+  resize: none;
+  border: none;
+  padding: 20px 22px;
+  background: #141414;
+  color: #e0e0d8;
+  outline: none;
+  overflow-y: auto;
+  tab-size: 2;
+  width: 100%;
+}
+
+/* ─── PREVIEW ─── */
+.preview-pane {
+  background: #888;
+  background-image: repeating-linear-gradient(45deg, #828282 0, #828282 1px, transparent 0, transparent 50%);
+  background-size: 8px 8px;
+  overflow-y: auto;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ─────────────────────────────────────────────
+   SYNTAX HELP PANEL
+───────────────────────────────────────────── */
+.help-panel {
+  display: none;
+  position: fixed;
+  top: 52px;
+  left: 0;
+  width: 50%;
+  bottom: 0;
+  background: #0a0a0a;
+  border-right: 1px solid var(--ui-border);
+  z-index: 100;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+.help-panel.open { display: block; }
+.help-panel h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ui-soft);
+  margin: 18px 0 8px;
+  border-bottom: 1px solid var(--ui-border);
+  padding-bottom: 4px;
+}
+.help-panel h3:first-child { margin-top: 0; }
+.help-panel pre {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #b8e0b8;
+  line-height: 1.7;
+  background: #111;
+  padding: 10px 14px;
+  border-radius: 5px;
+  white-space: pre-wrap;
+}
+.help-close {
+  float: right;
+  background: transparent;
+  border: 1px solid #444;
+  color: #888;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  margin-top: -2px;
+}
+
+/* ─────────────────────────────────────────────
+   PAPER — shared screen + print base
+───────────────────────────────────────────── */
+.paper {
+  background: var(--paper-bg);
+  width: 100%;
+  max-width: 700px;
+  box-shadow: 0 4px 32px rgba(0,0,0,0.55);
+  font-family: var(--font-doc);
+  color: var(--paper-ink);
+  position: relative;
+}
+
+/* ── COVER PAGE ── */
+.cover-page {
+  min-height: 990px;
+  display: flex;
+  flex-direction: column;
+  padding: 72px 64px 48px;
+  page-break-after: always;
+}
+
+.cover-title {
+  font-size: 1.4rem;
+  font-weight: bold;
+  line-height: 1.2;
+  color: var(--paper-ink);
+  border-bottom: 3px solid var(--paper-ink);
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+}
+
+.cover-school-course {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--paper-soft);
+}
+
+.cover-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.cover-subtitle {
+  font-size: 1.12rem;
+  color: var(--paper-soft);
+  font-style: italic;
+}
+
+.cover-teacher {
+  font-size: 1.05rem;
+  color: var(--paper-ink);
+  font-family: var(--font-doc);
+}
+
+.cover-date {
+  font-size: 0.96rem;
+  color: var(--paper-soft);
+  font-family: var(--font-ui);
+}
+
+.cover-spacer { flex: 1; }
+
+.cover-student-block {
+  border-top: 2px solid var(--paper-ink);
+  padding-top: 20px;
+}
+.cover-student-block .field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.cover-student-block .field-label {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--paper-soft);
+  white-space: nowrap;
+}
+.cover-student-block .field-line {
+  flex: 1;
+  border-bottom: 1px solid var(--paper-rule);
+  height: 22px;
+}
+
+/* ── INNER PAGES ── */
+.inner-page {
+  min-height: 990px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  page-break-before: always;
+}
+
+.page-running-header {
+  border-bottom: 2px solid var(--paper-ink);
+  padding: 14px 64px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-shrink: 0;
+}
+.running-title {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--paper-soft);
+}
+.running-page {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  color: var(--paper-soft);
+}
+
+.page-body {
+  flex: 1;
+  padding: 32px 64px 48px;
+}
+
+.page-footer {
+  border-top: 1px solid var(--paper-light-rule);
+  padding: 10px 64px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  color: var(--paper-soft);
+}
+
+/* ─────────────────────────────────────────────
+   DOCUMENT BODY TYPOGRAPHY
+───────────────────────────────────────────── */
+.page-body h1 {
+  font-size: 1.5rem;
+  border-bottom: 2px solid var(--paper-ink);
+  padding-bottom: 6px;
+  margin: 1.5em 0 0.6em;
+}
+.page-body h1:first-child { margin-top: 0; }
+.page-body h2 {
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--paper-light-rule);
+  padding-bottom: 4px;
+  margin: 1.4em 0 0.5em;
+}
+.page-body h3 { font-size: 1.02rem; margin: 1.2em 0 0.4em; }
+.page-body h4, .page-body h5 { font-size: 0.95rem; margin: 1em 0 0.3em; }
+
+.page-body p { font-size: 0.97rem; line-height: 1.8; margin-bottom: 0.85em; }
+
+.page-body ul, .page-body ol {
+  font-size: 0.97rem;
+  line-height: 1.8;
+  margin: 0.4em 0 0.85em 1.6em;
+}
+.page-body li { margin-bottom: 0.2em; }
+
+.page-body strong { font-weight: bold; }
+.page-body em { font-style: italic; }
+
+.page-body code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: #f0f0f0;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.page-body pre {
+  background: #f4f4f4;
+  border: 1px solid #ccc;
+  border-left: 3px solid #333;
+  padding: 14px 16px;
+  border-radius: 0 4px 4px 0;
+  overflow-x: auto;
+  margin: 0.7em 0 1em;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.page-body pre code { background: none; padding: 0; }
+
+.page-body blockquote {
+  border-left: 3px solid var(--paper-rule);
+  padding: 8px 16px;
+  margin: 0.7em 0 1em;
+  color: var(--paper-soft);
+  font-style: italic;
+}
+
+.page-body hr {
+  border: none;
+  border-top: 1px solid var(--paper-light-rule);
+  margin: 1.6em 0;
+}
+
+.page-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  margin: 0.7em 0 1em;
+}
+.page-body th {
+  background: var(--paper-ink);
+  color: #fff;
+  padding: 8px 12px;
+  text-align: left;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.page-body td {
+  padding: 7px 12px;
+  border-bottom: 1px solid #ddd;
+}
+.page-body tr:nth-child(even) td { background: #f9f9f9; }
+
+/* ─────────────────────────────────────────────
+   EXTENDED SYNTAX — MULTIPLE CHOICE
+───────────────────────────────────────────── */
+.mc-block {
+  margin: 0.8em 0 1em;
+  padding: 0;
+}
+.mc-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 10px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  break-inside: avoid;
+}
+.mc-option:not(:last-child) {
+  border-bottom: 1px solid #ebebeb;
+}
+.mc-bubble {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--paper-ink);
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-family: var(--font-ui);
+  font-weight: bold;
+}
+.mc-option.correct .mc-bubble {
+  background: var(--paper-ink);
+  color: #fff;
+}
+.mc-letter { font-weight: bold; font-family: var(--font-ui); font-size: 0.88rem; margin-right: 2px; }
+.mc-text { flex: 1; }
+
+/* ─────────────────────────────────────────────
+   EXTENDED SYNTAX — IMAGES
+───────────────────────────────────────────── */
+.doc-image-wrap {
+  margin: 1em 0;
+  display: flex;
+  flex-direction: column;
+}
+.doc-image-wrap.align-left { align-items: flex-start; }
+.doc-image-wrap.align-right { align-items: flex-end; float: right; margin-left: 20px; }
+.doc-image-wrap.align-center { align-items: center; }
+.doc-image-wrap.align-full { width: 100%; }
+
+.doc-image-wrap img {
+  max-width: 100%;
+  display: block;
+  border: 1px solid #ddd;
+}
+.doc-image-wrap.size-small img  { max-width: 220px; }
+.doc-image-wrap.size-medium img { max-width: 380px; }
+.doc-image-wrap.size-large img  { max-width: 560px; }
+.doc-image-wrap.size-full img   { width: 100%; }
+
+.doc-image-caption {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  color: var(--paper-soft);
+  font-style: italic;
+  margin-top: 5px;
+  text-align: center;
+}
+
+/* ─────────────────────────────────────────────
+   EXTENDED SYNTAX — FILL BLANK
+───────────────────────────────────────────── */
+.fill-blank {
+  display: inline-block;
+  border-bottom: 1.5px solid var(--paper-ink);
+  min-width: 120px;
+  height: 1.2em;
+  vertical-align: bottom;
+  margin: 0 3px;
+}
+
+/* ─────────────────────────────────────────────
+   EXTENDED SYNTAX — PAGE BREAK
+───────────────────────────────────────────── */
+.explicit-break {
+  page-break-after: always;
+  display: block;
+  height: 0;
+}
+/* screen: show a visual marker */
+@media screen {
+  .explicit-break::before {
+    content: '— salto de página —';
+    display: block;
+    height: auto;
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    color: #999;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-top: 1px dashed #ccc;
+    border-bottom: 1px dashed #ccc;
+    padding: 4px 0;
+    margin: 12px 0;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   PRINT STYLES — pure B&W
+───────────────────────────────────────────── */
+@media print {
+  @page { margin: 0; size: letter; }
+
+  .topbar, .meta-strip, .editor-pane, .tabs, .help-panel { display: none !important; }
+
+  body { background: #fff; }
+  .workspace { display: block; overflow: visible; }
+
+  .preview-pane {
+    background: #fff !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  .paper {
+    box-shadow: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .cover-page {
+    min-height: 100vh;
+    padding: 72px 80px 60px;
+  }
+  .inner-page {
+    min-height: 100vh;
+  }
+  .page-running-header { padding: 14px 80px; }
+  .page-body { padding: 32px 80px 48px; }
+  .page-footer { padding: 10px 80px; }
+
+  .doc-image-wrap img { border: 1px solid #999; }
+  .page-body code { background: none; border: 1px solid #aaa; }
+  .page-body pre { background: none; border: 1px solid #aaa; border-left: 3px solid #000; }
+  .page-body tr:nth-child(even) td { background: #f0f0f0; }
+  .page-body th { background: #000; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mc-option.correct .mc-bubble { background: #000; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: #000; text-decoration: none; }
+}
+
+/* ─────────────────────────────────────────────
+   SCREEN SCROLLBAR
+───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">md<em> → </em>doc</div>
+  <div class="topbar-actions">
+    <button class="btn-ghost" onclick="loadSample()">Load sample</button>
+    <button class="btn-ghost syntax-help-btn" onclick="toggleHelp()">Syntax ref</button>
+    <button class="btn-primary" onclick="window.print()">Print / Save PDF</button>
+  </div>
+</div>
+
+<!-- SYNTAX HELP PANEL -->
+<div class="help-panel" id="helpPanel">
+  <h3>Standard Markdown <button class="help-close" onclick="toggleHelp()">✕ close</button></h3>
+  <pre># Heading 1
+## Heading 2
+### Heading 3
+
+**bold**   *italic*   `inline code`
+
+- bullet list
+1. numbered list
+
+> blockquote
+
+---   (horizontal rule)
+
+| Col A | Col B |
+|-------|-------|
+| data  | data  |</pre>
+
+  <h3>Multiple Choice  ::choice … ::end</h3>
+  <pre>::choice
+a) First option
+b) Second option
+*c) Correct answer  ← asterisk marks correct (answer key mode)
+d) Fourth option
+::end</pre>
+
+  <h3>Fill-in-the-blank  @@…@@</h3>
+  <pre>Newton's second law: F = @@_______@@ × a</pre>
+
+  <h3>Image  ::image …::</h3>
+  <pre>::image src="diagram.png" size="medium" align="right" caption="Fig 1."::
+
+size:   small | medium | large | full
+align:  left | center | right | full</pre>
+
+  <h3>Forced page break</h3>
+  <pre>:::break:::</pre>
+</div>
+
+<!-- META STRIP -->
+<div class="meta-strip">
+  <div class="meta-field">
+    <label>Title</label>
+    <input id="metaTitle" type="text" placeholder="Assignment #1 — Forces">
+  </div>
+  <div class="meta-field">
+    <label>Subtitle</label>
+    <input id="metaSubtitle" type="text" placeholder="Due next Monday">
+  </div>
+  <div class="meta-field">
+    <label>Course</label>
+    <input id="metaCourse" type="text" placeholder="Physics 10B">
+  </div>
+  <div class="meta-field">
+    <label>Teacher</label>
+    <input id="metaTeacher" type="text" placeholder="Ms. García">
+  </div>
+  <div class="meta-field">
+    <label>School</label>
+    <input id="metaSchool" type="text" placeholder="Lincoln High School">
+  </div>
+  <div class="meta-field">
+    <label>Date</label>
+    <input id="metaDate" type="date">
+  </div>
+</div>
+
+<!-- MOBILE TABS -->
+<div class="tabs">
+  <button class="active" onclick="mobileTab('editor',this)">✏ Edit</button>
+  <button onclick="mobileTab('preview',this)">👁 Preview</button>
+</div>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <!-- EDITOR -->
+  <div class="editor-pane" id="editorPane">
+    <div class="pane-header">
+      Markdown
+      <span id="wordCount" style="font-size:0.68rem;color:#666;">0 words</span>
+    </div>
+    <textarea id="editor" spellcheck="true"
+      placeholder="Start writing your assignment here...
+
+Use standard Markdown plus extensions:
+  ::choice / ::end  for multiple choice
+  @@___@@            for fill-in blanks
+  ::image src=&quot;url&quot; size=&quot;medium&quot; align=&quot;right&quot;::  for images
+  :::break:::        to force a page break
+
+See 'Syntax ref' above for full reference."></textarea>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-pane" id="previewPane">
+    <div class="paper" id="paper">
+      <!-- built dynamically -->
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ── DEFAULTS ── */
+document.getElementById('metaDate').value = new Date().toISOString().split('T')[0];
+
+/* ── HELPERS ── */
+function fmtDate(val) {
+  if (!val) return '';
+  return new Date(val + 'T12:00:00').toLocaleDateString('es-AR', { year:'numeric', month:'long', day:'numeric' });
+}
+
+function toggleHelp() {
+  document.getElementById('helpPanel').classList.toggle('open');
+}
+
+function mobileTab(which, btn) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('editorPane').classList.toggle('mobile-hidden', which === 'preview');
+  document.getElementById('previewPane').classList.toggle('mobile-active', which === 'preview');
+}
+
+/* ── EXTENDED SYNTAX PREPROCESSOR ──
+   Runs before marked.parse() — replaces our custom blocks
+   with placeholder HTML that marked won't mangle.
+*/
+function preprocess(src) {
+
+  // :::break:::  → page break
+  src = src.replace(/:::break:::/g,
+    '<div class="explicit-break"></div>');
+
+  // @@___@@  → fill blank
+  src = src.replace(/@@([^@]*)@@/g,
+    '<span class="fill-blank"></span>');
+
+  // ::image src="…" size="…" align="…" caption="…"::
+  src = src.replace(/::image([^:]+)::/g, (_, attrs) => {
+    const get = (k, def='') => { const m = attrs.match(new RegExp(k+'=["\']([^"\']+)["\']')); return m ? m[1] : def; };
+    const src2  = get('src');
+    const size   = get('size','medium');
+    const align  = get('align','center');
+    const cap    = get('caption');
+    const capHtml = cap ? `<div class="doc-image-caption">${cap}</div>` : '';
+    return `<div class="doc-image-wrap align-${align} size-${size}"><img src="${src2}" alt="${cap||''}"/>${capHtml}</div>`;
+  });
+
+  // ::choice … ::end  → multiple choice block
+  src = src.replace(/::choice\s*([\s\S]*?)::end/g, (_, inner) => {
+    const lines = inner.trim().split('\n').filter(l => l.trim());
+    const opts = lines.map(line => {
+      const correct = line.trim().startsWith('*');
+      const text = line.trim().replace(/^\*/, '').trim();
+      const letterMatch = text.match(/^([a-zA-Z])[).\s]/);
+      const letter = letterMatch ? letterMatch[1].toUpperCase() : '';
+      const body = letterMatch ? text.slice(letterMatch[0].length).trim() : text;
+      return { correct, letter, body };
+    });
+    const optHtml = opts.map(o =>
+      `<div class="mc-option${o.correct ? ' correct' : ''}">
+        <div class="mc-bubble">${o.correct ? '✓' : ''}</div>
+        <div class="mc-text"><span class="mc-letter">${o.letter})</span> ${o.body}</div>
+      </div>`
+    ).join('');
+    return `<div class="mc-block">${optHtml}</div>`;
+  });
+
+  return src;
+}
+
+/* ── BUILD PAPER ── */
+function buildPaper() {
+  const title    = document.getElementById('metaTitle').value    || 'Untitled Assignment';
+  const subtitle = document.getElementById('metaSubtitle').value;
+  const course   = document.getElementById('metaCourse').value;
+  const teacher  = document.getElementById('metaTeacher').value;
+  const school   = document.getElementById('metaSchool').value;
+  const dateVal  = document.getElementById('metaDate').value;
+  const dateStr  = fmtDate(dateVal);
+
+  const raw = document.getElementById('editor').value;
+  const words = raw.trim() ? raw.trim().split(/\s+/).length : 0;
+  document.getElementById('wordCount').textContent = words + ' words';
+
+  const processed = preprocess(raw);
+  const bodyHtml = marked.parse(processed);
+
+  const coverHtml = `
+    <div class="cover-page">
+      <div class="cover-header">
+        <div class="cover-title">${title}</div>
+        ${(school || course) ? `<div class="cover-school-course">${[school, course].filter(Boolean).join(' — ')}</div>` : ''}
+      </div>
+      <div class="cover-spacer"></div>
+      <div class="cover-center">
+        ${subtitle ? `<div class="cover-subtitle">${subtitle}</div>` : ''}
+        ${teacher  ? `<div class="cover-teacher">${teacher}</div>`   : ''}
+        ${dateStr  ? `<div class="cover-date">${dateStr}</div>`      : ''}
+      </div>
+      <div class="cover-spacer"></div>
+      <div class="cover-student-block">
+        <div class="field-row">
+          <span class="field-label">Nombre</span>
+          <span class="field-line"></span>
+        </div>
+        <div class="field-row">
+          <span class="field-label">División / Turno</span>
+          <span class="field-line"></span>
+          <span class="field-label" style="margin-left:24px">Nota</span>
+          <span class="field-line" style="max-width:100px"></span>
+        </div>
+      </div>
+    </div>`;
+
+  const runningTitle = course ? `${course} — ${title}` : title;
+  const innerHtml = `
+    <div class="inner-page">
+      <div class="page-running-header">
+        <span class="running-title">${runningTitle}</span>
+        <span class="running-page">${dateStr}</span>
+      </div>
+      <div class="page-body">${bodyHtml}</div>
+      <div class="page-footer">
+        <span>${school || ''}</span>
+        <span></span>
+      </div>
+    </div>`;
+
+  document.getElementById('paper').innerHTML = coverHtml + innerHtml;
+}
+
+
+
+
+
+
+
+
+/* ── WIRE UP ── */
+document.getElementById('editor').addEventListener('input', buildPaper);
+['metaTitle','metaSubtitle','metaCourse','metaTeacher','metaSchool','metaDate']
+  .forEach(id => document.getElementById(id).addEventListener('input', buildPaper));
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ── SAMPLE CONTENT ── */
+function loadSample() {
+  document.getElementById('metaTitle').value    = "Assignment #3 — Newton's Laws";
+  document.getElementById('metaSubtitle').value = "Due Monday · Bring printed copy";
+  document.getElementById('metaCourse').value   = "Physics 10B";
+  document.getElementById('metaTeacher').value  = "Ms. García";
+  document.getElementById('metaSchool').value   = "Lincoln High School";
+  document.getElementById('metaDate').value     = new Date().toISOString().split('T')[0];
+
+  document.getElementById('editor').value = `## Objective
+
+Identify and apply **Newton's three laws of motion** to real-world scenarios, developing your ability to explain physical phenomena using scientific reasoning.
+
+---
+
+## Part 1 — Conceptual Questions
+
+*Answer in 2–3 complete sentences each. (5 pts each)*
+
+**1.** A book sits on a table without moving. Identify all forces acting on it and explain why it remains stationary.
+
+**2.** Why does a soccer ball eventually slow down and stop after being kicked, even on a smooth surface?
+
+**3.** Which law does the image below illustrate? Explain your reasoning.
+
+::image src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Felis_silvestris_silvestris_small_gradual_decrease_of_quality.png/320px-Felis_silvestris_silvestris_small_gradual_decrease_of_quality.png" size="small" align="center" caption="Fig 1. — Identify the law at play."::
+
+---
+
+## Part 2 — Multiple Choice
+
+*Circle the best answer. (5 pts each)*
+
+**4.** A 5 kg box accelerates at 3 m/s². What is the net force acting on it?
+
+::choice
+a) 5 N
+b) 8 N
+*c) 15 N
+d) 30 N
+::end
+
+**5.** Which of the following best describes Newton's Third Law?
+
+::choice
+a) Objects at rest tend to stay at rest
+*b) Every action has an equal and opposite reaction
+c) F = ma
+d) Acceleration is inversely proportional to mass
+::end
+
+---
+
+## Part 3 — Fill in the Blank
+
+*Complete each statement. (5 pts each)*
+
+Newton's second law states that Force equals @@_______@@ times @@_______@@.
+
+An object in motion stays in motion unless acted upon by a @@_______@@ force.
+
+---
+
+:::break:::
+
+## Part 4 — Problem Solving
+
+> Show all work. Include units in every answer. (10 pts each)
+
+**Problem A:** A car of mass 1,200 kg accelerates at 3 m/s². What net force is acting on it?
+
+**Problem B:** Two ice skaters push off each other. Skater A has mass 60 kg and moves backward at 2 m/s. If Skater B has mass 80 kg, what is their velocity after the push?
+
+---
+
+## Part 5 — Short Response
+
+In your own words, describe a situation from daily life where you have *felt* one of Newton's laws. Which law was it, and how did it feel physically? *(5 pts)*`;
+
+  buildPaper();
+}
+
+/* ── INIT ── */
+buildPaper();
+</script>
+</body>
+</html>
