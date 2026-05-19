@@ -151,20 +151,13 @@ button:hover { filter: brightness(1.15); }
   font-size: 0.85rem;
 }
 .tabs button.active { color: #fff; border-bottom-color: #fff; }
-@media (max-width: 680px) {
-  .tabs { display: flex; }
-  .workspace { grid-template-columns: 1fr; }
-  #previewPane { display: none; }
-  #previewPane.mobile-active { display: flex; }
-  #editorPane.mobile-hidden { display: none; }
-}
 
 /* ─────────────────────────────────────────────
    WORKSPACE
 ───────────────────────────────────────────── */
 .workspace {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr);
   flex: 1;
   overflow: hidden;
   min-height: 0;
@@ -232,6 +225,14 @@ textarea {
   gap: 0;
   min-height: 0;
   min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .tabs { display: flex; }
+  .workspace { grid-template-columns: 1fr; }
+  #previewPane { display: none; }
+  #previewPane.mobile-active { display: flex; }
+  #editorPane.mobile-hidden { display: none; }
 }
 
 /* ─────────────────────────────────────────────
@@ -661,6 +662,42 @@ textarea {
   a { color: #000; text-decoration: none; }
 }
 
+/* ── TOGGLE SWITCH ── */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 30px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.toggle-switch input { display: none; }
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: #444;
+  border-radius: 17px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  left: 3px;
+  top: 3px;
+  background: #888;
+  border-radius: 50%;
+  transition: transform 0.2s, background 0.2s;
+}
+.toggle-switch input:checked + .toggle-slider { background: #3a3a3c; }
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(13px);
+  background: #fff;
+}
+
+.paper.hide-student-block .cover-student-block { display: none; }
+
 /* ─────────────────────────────────────────────
    SCREEN SCROLLBAR
 ───────────────────────────────────────────── */
@@ -747,6 +784,13 @@ align:  left | center | right | full</pre>
   <div class="meta-field">
     <label>Date</label>
     <input id="metaDate" type="date">
+  </div>
+  <div class="meta-field">
+    <label for="toggleStudentBlock" style="cursor:pointer">Student block</label>
+    <label class="toggle-switch">
+      <input type="checkbox" id="toggleStudentBlock" checked>
+      <span class="toggle-slider"></span>
+    </label>
   </div>
 </div>
 
@@ -927,6 +971,10 @@ function buildPaper() {
 document.getElementById('editor').addEventListener('input', buildPaper);
 ['metaTitle','metaSubtitle','metaCourse','metaTeacher','metaSchool','metaDate']
   .forEach(id => document.getElementById(id).addEventListener('input', buildPaper));
+
+document.getElementById('toggleStudentBlock').addEventListener('change', function() {
+  document.getElementById('paper').classList.toggle('hide-student-block', !this.checked);
+});
 
 
 
